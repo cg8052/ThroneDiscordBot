@@ -7,7 +7,7 @@ import json
 import time
 
 load_dotenv()
-token = os.getenv('DISCORD_TOKEN')
+token = os.getenv('RAILWAY_TOKEN')
 
 handler = logging.FileHandler(filename='discord.log', encoding='utf-8', mode='w')
 intents = discord.Intents.default()
@@ -573,4 +573,4 @@ async def show_leaderboard(ctx, leaderboard_type: str = "combined"):
     await ctx.send("\n".join(lines))
 
 
-bot.run(token, log_handler=handler, log_level=logging.DEBUG)
+bot.run(token)
