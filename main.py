@@ -40,11 +40,11 @@ MILESTONE_CHANNEL = "🖤⫽chat"
 # meets the respective threshold for the next rank in line.
 ROLE_THRESHOLDS = {
     "Saphir": (100, 10),
-    "Émeraude": (500, 100),
-    "Topaze": (750, 500),
-    "Rubis": (2000, 2000),
-    "Pezzottaïte": (7500, 5000),
-    "Améthyste": (15000, 10000)
+    "Émeraude": (500, 90),
+    "Topaze": (750, 400),
+    "Rubis": (2000, 1500),
+    "Pezzottaïte": (7500, 3000),
+    "Améthyste": (15000, 5000)
 }
 
 # Ranks in ascending order, computed once from ROLE_THRESHOLDS
@@ -81,7 +81,16 @@ REWARDS_THRESHOLDS = {
 # -----------------------------
 MESSAGE_COOLDOWN_SECONDS = 60   # 1 minute between point-earning messages, per user
 MIN_MESSAGE_LENGTH = 5          # messages shorter than this earn 0 points
-LONG_MESSAGE_LENGTH = 100       # messages longer than this earn bonus points
+A_MESSAGE_LENGTH = 100
+B_MESSAGE_LENGTH = 500
+C_MESSAGE_LENGTH = 1000
+D_MESSAGE_LENGTH = 1500
+E_MESSAGE_LENGTH = 1900
+F_MESSAGE_LENGTH = 2500
+G_MESSAGE_LENGTH = 3000
+H_MESSAGE_LENGTH = 3500
+I_MESSAGE_LENGTH = 3900
+J_MESSAGE_LENGTH = 4400
 
 
 def get_message_points(content: str) -> int:
@@ -92,8 +101,26 @@ def get_message_points(content: str) -> int:
     length = len(content)
     if length < MIN_MESSAGE_LENGTH:
         return 0
-    if length > LONG_MESSAGE_LENGTH:
+    if length > A_MESSAGE_LENGTH:
         return 3
+    if length > B_MESSAGE_LENGTH:
+        return 5
+    if length > C_MESSAGE_LENGTH:
+        return 10
+    if length > D_MESSAGE_LENGTH:
+        return 16
+    if length > E_MESSAGE_LENGTH:
+        return 24
+    if length > F_MESSAGE_LENGTH:
+        return 38
+    if length > G_MESSAGE_LENGTH:
+        return 46
+    if length > H_MESSAGE_LENGTH:
+        return 56
+    if length > I_MESSAGE_LENGTH:
+        return 69
+    if length > J_MESSAGE_LENGTH:
+        return 80
     return 1
 
 
@@ -573,4 +600,4 @@ async def show_leaderboard(ctx, leaderboard_type: str = "combined"):
     await ctx.send("\n".join(lines))
 
 
-bot.run(token)
+bot.run(token, log_handler=handler, log_level=logging.DEBUG)
