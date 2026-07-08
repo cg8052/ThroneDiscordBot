@@ -79,7 +79,7 @@ REWARDS_THRESHOLDS = {
 # -----------------------------
 # Message point / cooldown config
 # -----------------------------
-MESSAGE_COOLDOWN_SECONDS = 60   # 1 minute between point-earning messages, per user
+MESSAGE_COOLDOWN_SECONDS = 120   # 1 minute between point-earning messages, per user
 MIN_MESSAGE_LENGTH = 5          # messages shorter than this earn 0 points
 A_MESSAGE_LENGTH = 100
 B_MESSAGE_LENGTH = 500
@@ -121,7 +121,7 @@ def get_message_points(content: str) -> int:
         return 69
     if length > J_MESSAGE_LENGTH:
         return 80
-    return 1
+    return 2
 
 
 # -----------------------------
@@ -303,6 +303,28 @@ async def update_roles(member, guild):
                 await member.remove_roles(role)
 
 
+@bot.command()
+@commands.has_any_role("Useless Mods", "Your Goddess", "Systems Operator")
+async def reset(ctx, member: discord.Member):
+    """Wipe a user's scores/progress back to 0 and strip all rank roles. Usage: !reset @user"""
+    user_id = str(member.id)
+    ensure_member(member)
+
+    leaderboard[user_id]["message_score"] = 0
+    leaderboard[user_id]["donation_score"] = 0
+    leaderboard[user_id]["rank_msg_progress"] = 0
+    leaderboard[user_id]["rank_don_progress"] = 0
+    leaderboard[user_id]["rank_index"] = 0
+    leaderboard[user_id]["last_message_time"] = 0
+
+    save_leaderboard(ctx.guild.id)
+    # current_role_name will now be None, so this strips every rank role from the member
+    await update_roles(member, ctx.guild)
+
+    bot_channel = discord.utils.get(ctx.guild.text_channels, name="bot-logs")
+    if bot_channel:
+        await bot_channel.send(f"🔄 Reset {member.mention}'s scores and ranks to 0.")
+        
 # -----------------------------
 # Bot Events
 # -----------------------------
