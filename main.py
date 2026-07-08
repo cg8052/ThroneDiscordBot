@@ -4,9 +4,10 @@ import logging
 from dotenv import load_dotenv
 import os
 import json
+import time
 
 load_dotenv()
-token = os.getenv('RAILWAY_TOKEN')
+token = os.getenv('DISCORD_TOKEN')
 
 handler = logging.FileHandler(filename='discord.log', encoding='utf-8', mode='w')
 intents = discord.Intents.default()
@@ -17,14 +18,26 @@ bot = commands.Bot(command_prefix='!', intents=intents)
 
 secret_role = "Gamer"
 
-# Leaderboard structure: { "user_id_string": {"message_score": int, "donation_score": int} }
+# Leaderboard structure:
+# {
+#   "user_id_string": {
+#       "message_score": int,        # LIFETIME message points (never reset) - used for !get_score / !show_leaderboard
+#       "donation_score": int,       # LIFETIME donation points (never reset)
+#       "rank_msg_progress": int,    # message points accumulated toward the NEXT rank (resets/carries over on rank-up)
+#       "rank_don_progress": int,    # donation points accumulated toward the NEXT rank (resets/carries over on rank-up)
+#       "rank_index": int,           # how many ranks have been achieved (0 = unranked)
+#       "last_message_time": float,  # unix timestamp of the last point-earning message (for cooldown)
+#   }
+# }
 leaderboard = {}
 
 # Channel to send level up notifications in
 MILESTONE_CHANNEL = "🖤⫽chat"
 
 # Role thresholds: (message_points_required, donation_points_required)
-# A user earns a role if EITHER their message score OR donation score meets the respective threshold
+# These are now the amount of points required SINCE THE LAST RANK-UP (not cumulative
+# totals), and a user ranks up if EITHER their message progress OR donation progress
+# meets the respective threshold for the next rank in line.
 ROLE_THRESHOLDS = {
     "Saphir": (100, 10),
     "Émeraude": (500, 100),
@@ -33,6 +46,9 @@ ROLE_THRESHOLDS = {
     "Pezzottaïte": (7500, 5000),
     "Améthyste": (15000, 10000)
 }
+
+# Ranks in ascending order, computed once from ROLE_THRESHOLDS
+SORTED_ROLE_NAMES = [name for name, _ in sorted(ROLE_THRESHOLDS.items(), key=lambda x: x[1][0])]
 
 MILESTONE_MESSAGES = {
     "Saphir": ":blue_heart:   **Aww** ! You've reached the *first* Rank , **Saphir** ! Caught in my web~",
@@ -60,6 +76,26 @@ REWARDS_THRESHOLDS = {
     "Reze Statue": 350
 }
 
+# -----------------------------
+# Message point / cooldown config
+# -----------------------------
+MESSAGE_COOLDOWN_SECONDS = 60   # 1 minute between point-earning messages, per user
+MIN_MESSAGE_LENGTH = 5          # messages shorter than this earn 0 points
+LONG_MESSAGE_LENGTH = 100       # messages longer than this earn bonus points
+
+
+def get_message_points(content: str) -> int:
+    """
+    Determine how many points a message earns based on its length.
+    Add more tiers here if you want finer-grained scaling.
+    """
+    length = len(content)
+    if length < MIN_MESSAGE_LENGTH:
+        return 0
+    if length > LONG_MESSAGE_LENGTH:
+        return 3
+    return 1
+
 
 # -----------------------------
 # Load/Save Functions
@@ -85,36 +121,108 @@ def save_leaderboard(guild_id):
 
 
 # -----------------------------
-# Helper: Add member if missing
+# Helper: Add member if missing / migrate old entries
 # -----------------------------
 def ensure_member(member):
     user_id = str(member.id)
     if user_id not in leaderboard:
-        leaderboard[user_id] = {"message_score": 0, "donation_score": 0}
-    else:
-        # Migrate old entries that only have "score"
-        if "message_score" not in leaderboard[user_id]:
-            leaderboard[user_id]["message_score"] = leaderboard[user_id].get("score", 0)
-        if "donation_score" not in leaderboard[user_id]:
-            leaderboard[user_id]["donation_score"] = 0
+        leaderboard[user_id] = {
+            "message_score": 0,
+            "donation_score": 0,
+            "rank_msg_progress": 0,
+            "rank_don_progress": 0,
+            "rank_index": 0,
+            "last_message_time": 0,
+        }
+        return
+
+    data = leaderboard[user_id]
+
+    # Migrate very old entries that only had "score"
+    if "message_score" not in data:
+        data["message_score"] = data.get("score", 0)
+    if "donation_score" not in data:
+        data["donation_score"] = 0
+
+    # Migrate entries from before the rank-progress rework: figure out how many
+    # ranks this user has already earned under the OLD cumulative-threshold system,
+    # and seed their rank progress with whatever was left over after those ranks.
+    if "rank_index" not in data:
+        msg_progress = data["message_score"]
+        don_progress = data["donation_score"]
+        rank_index = 0
+        for role_name in SORTED_ROLE_NAMES:
+            msg_threshold, don_threshold = ROLE_THRESHOLDS[role_name]
+            if msg_progress >= msg_threshold or don_progress >= don_threshold:
+                if msg_progress >= msg_threshold:
+                    msg_progress -= msg_threshold
+                if don_progress >= don_threshold:
+                    don_progress -= don_threshold
+                rank_index += 1
+            else:
+                break
+        data["rank_index"] = rank_index
+        data["rank_msg_progress"] = msg_progress
+        data["rank_don_progress"] = don_progress
+
+    if "rank_msg_progress" not in data:
+        data["rank_msg_progress"] = 0
+    if "rank_don_progress" not in data:
+        data["rank_don_progress"] = 0
+    if "last_message_time" not in data:
+        data["last_message_time"] = 0
 
 
 # -----------------------------
-# Helper: Get the highest role earned across both scores
+# Helper: Get the highest role earned (based on rank_index)
 # -----------------------------
 def get_current_role(user_id):
     data = leaderboard.get(user_id, {})
-    message_score = data.get("message_score", 0)
-    donation_score = data.get("donation_score", 0)
+    rank_index = data.get("rank_index", 0)
+    if rank_index <= 0:
+        return None
+    return SORTED_ROLE_NAMES[rank_index - 1]
 
-    current_role_name = None
-    for role_name, (msg_threshold, don_threshold) in sorted(ROLE_THRESHOLDS.items(), key=lambda x: x[1][0],
-                                                            reverse=True):
-        if message_score >= msg_threshold or donation_score >= don_threshold:
-            current_role_name = role_name
+
+# -----------------------------
+# Helper: Check if a user has enough progress to rank up (possibly multiple times)
+# -----------------------------
+def check_rank_up(user_id):
+    """
+    Compares the user's rank-progress counters against the threshold for their
+    NEXT rank only. On a rank-up, the threshold amount is SUBTRACTED (not zeroed)
+    from whichever counter(s) met it, so overflow points carry forward into
+    progress toward the following rank. Runs in a loop so a big one-time
+    donation (or admin !add_score) can jump someone multiple ranks at once.
+
+    Returns a list of role names newly achieved, in order.
+    """
+    data = leaderboard[user_id]
+    newly_achieved = []
+
+    while True:
+        rank_index = data.get("rank_index", 0)
+        if rank_index >= len(SORTED_ROLE_NAMES):
+            break  # already at max rank
+
+        next_role_name = SORTED_ROLE_NAMES[rank_index]
+        msg_threshold, don_threshold = ROLE_THRESHOLDS[next_role_name]
+
+        msg_met = data["rank_msg_progress"] >= msg_threshold
+        don_met = data["rank_don_progress"] >= don_threshold
+
+        if not (msg_met or don_met):
             break
 
-    return current_role_name
+        if msg_met:
+            data["rank_msg_progress"] -= msg_threshold
+        if don_met:
+            data["rank_don_progress"] -= don_threshold
+
+        data["rank_index"] = rank_index + 1
+        newly_achieved.append(next_role_name)
+
+    return newly_achieved
 
 
 # -----------------------------
@@ -129,9 +237,7 @@ async def update_roles(member, guild):
     current_role_name = get_current_role(user_id)
     print(f"[update_roles] {member.name} | current_role: {current_role_name}")
 
-    sorted_roles = sorted(ROLE_THRESHOLDS.keys(), key=lambda x: ROLE_THRESHOLDS[x][0])
-
-    for rank, role_name in enumerate(sorted_roles, start=1):
+    for rank, role_name in enumerate(SORTED_ROLE_NAMES, start=1):
         role = discord.utils.get(guild.roles, name=role_name)
 
         if role is None:
@@ -196,12 +302,25 @@ async def on_member_join(member):
 
 @bot.event
 async def on_message(message):
+    if message.author == bot.user or message.guild is None:
+        await bot.process_commands(message)
+        return
 
-    # Award 1 message point for every message sent
     ensure_member(message.author)
     user_id = str(message.author.id)
-    if message.author != bot.user:
-        leaderboard[user_id]["message_score"] += 1
+    data = leaderboard[user_id]
+
+    now = time.time()
+    content_stripped = message.content.strip()
+    on_cooldown = (now - data.get("last_message_time", 0)) < MESSAGE_COOLDOWN_SECONDS
+    points = get_message_points(content_stripped)
+
+    if not on_cooldown and points > 0:
+        data["message_score"] += points          # lifetime total
+        data["rank_msg_progress"] += points       # progress toward next rank
+        data["last_message_time"] = now
+        check_rank_up(user_id)
+
     save_leaderboard(message.guild.id)
     await update_roles(message.author, message.guild)
 
@@ -247,7 +366,9 @@ async def on_message(message):
         # Update donation score
         ensure_member(target)
         target_id = str(target.id)
-        leaderboard[target_id]["donation_score"] += amount
+        leaderboard[target_id]["donation_score"] += amount        # lifetime total
+        leaderboard[target_id]["rank_don_progress"] += amount     # progress toward next rank
+        check_rank_up(target_id)
         save_leaderboard(message.guild.id)
 
         await update_roles(target, message.guild)
@@ -274,11 +395,14 @@ async def add_score(ctx, member: discord.Member, amount: int, score_type: str = 
     score_type = score_type.lower()
     if score_type == "message":
         leaderboard[user_id]["message_score"] += amount
+        leaderboard[user_id]["rank_msg_progress"] += amount
         label = "message"
     else:
         leaderboard[user_id]["donation_score"] += amount
+        leaderboard[user_id]["rank_don_progress"] += amount
         label = "donation"
 
+    check_rank_up(user_id)
     save_leaderboard(ctx.guild.id)
     await update_roles(member, ctx.guild)
     bot_channel = discord.utils.get(ctx.guild.text_channels, name="bot-logs")
@@ -298,11 +422,14 @@ async def set_score(ctx, member: discord.Member, amount: int, score_type: str = 
     score_type = score_type.lower()
     if score_type == "message":
         leaderboard[user_id]["message_score"] = amount
+        leaderboard[user_id]["rank_msg_progress"] = amount
         label = "message"
     else:
         leaderboard[user_id]["donation_score"] = amount
+        leaderboard[user_id]["rank_don_progress"] = amount
         label = "donation"
 
+    check_rank_up(user_id)
     save_leaderboard(ctx.guild.id)
     await update_roles(member, ctx.guild)
     bot_channel = discord.utils.get(ctx.guild.text_channels, name="bot-logs")
@@ -322,9 +449,11 @@ async def remove_score(ctx, member: discord.Member, amount: int, score_type: str
     score_type = score_type.lower()
     if score_type == "message":
         leaderboard[user_id]["message_score"] = max(0, leaderboard[user_id]["message_score"] - amount)
+        leaderboard[user_id]["rank_msg_progress"] = max(0, leaderboard[user_id]["rank_msg_progress"] - amount)
         label = "message"
     else:
         leaderboard[user_id]["donation_score"] = max(0, leaderboard[user_id]["donation_score"] - amount)
+        leaderboard[user_id]["rank_don_progress"] = max(0, leaderboard[user_id]["rank_don_progress"] - amount)
         label = "donation"
 
     save_leaderboard(ctx.guild.id)
@@ -345,7 +474,7 @@ async def admin_command_error(ctx, error):
 
 @bot.command()
 async def get_score(ctx, member: discord.Member = None):
-    """Returns the score of a user. Usage: !get_score [@user]"""
+    """Returns the (lifetime) score of a user. Usage: !get_score [@user]"""
     target = member or ctx.author
     user_id = str(target.id)
 
@@ -363,7 +492,7 @@ async def get_score(ctx, member: discord.Member = None):
 
 @bot.command()
 async def get_level(ctx, member: discord.Member = None):
-    """Returns the current level of a user. Usage: !get_level [@user]"""
+    """Returns the current level of a user and progress to the next rank. Usage: !get_level [@user]"""
     target = member or ctx.author
     user_id = str(target.id)
 
@@ -371,41 +500,37 @@ async def get_level(ctx, member: discord.Member = None):
         await ctx.send(f"{target.mention} has no score yet.")
         return
 
-    msg_score = leaderboard[user_id].get("message_score", 0)
-    don_score = leaderboard[user_id].get("donation_score", 0)
+    data = leaderboard[user_id]
+    msg_score = data.get("message_score", 0)
+    don_score = data.get("donation_score", 0)
+    rank_index = data.get("rank_index", 0)
+    msg_progress = data.get("rank_msg_progress", 0)
+    don_progress = data.get("rank_don_progress", 0)
 
-    # Find the highest threshold reached by either score
-    current_level = None
-    for role_name, (msg_threshold, don_threshold) in sorted(ROLE_THRESHOLDS.items(), key=lambda x: x[1][0],
-                                                            reverse=True):
-        if msg_score >= msg_threshold or don_score >= don_threshold:
-            current_level = (role_name, msg_threshold, don_threshold)
-            break
+    current_role = SORTED_ROLE_NAMES[rank_index - 1] if rank_index > 0 else None
 
-    # Find the next level
-    next_level = None
-    for role_name, (msg_threshold, don_threshold) in sorted(ROLE_THRESHOLDS.items(), key=lambda x: x[1][0]):
-        if msg_score < msg_threshold and don_score < don_threshold:
-            next_level = (role_name, msg_threshold, don_threshold)
-            break
+    if rank_index >= len(SORTED_ROLE_NAMES):
+        await ctx.send(
+            f"{target.mention} is at the max level: 🏆 **{current_role}**!\n"
+            f"💬 Lifetime message points: **{msg_score}** | 🎁 Lifetime donation points: **{don_score}**"
+        )
+        return
 
-    if current_level is None:
-        next_name, next_msg, next_don = next_level
+    next_role_name = SORTED_ROLE_NAMES[rank_index]
+    next_msg_threshold, next_don_threshold = ROLE_THRESHOLDS[next_role_name]
+    msg_needed = max(0, next_msg_threshold - msg_progress)
+    don_needed = max(0, next_don_threshold - don_progress)
+
+    if current_role is None:
         await ctx.send(
             f"{target.mention} is not yet ranked.\n"
-            f"💬 **{max(0, next_msg - msg_score)}** message points or 🎁 **{max(0, next_don - don_score)}** donation points needed to reach **{next_name}**!"
-        )
-    elif next_level is None:
-        await ctx.send(
-            f"{target.mention} is at the max level: 🏆 **{current_level[0]}**!\n"
-            f"💬 Message points: **{msg_score}** | 🎁 Donation points: **{don_score}**"
+            f"💬 **{msg_needed}** message points or 🎁 **{don_needed}** donation points needed to reach **{next_role_name}**!"
         )
     else:
-        next_name, next_msg, next_don = next_level
         await ctx.send(
-            f"{target.mention} — current level: ⭐ **{current_level[0]}**\n"
-            f"💬 Message points: **{msg_score}** | 🎁 Donation points: **{don_score}**\n"
-            f"📈 **{max(0, next_msg - msg_score)}** message points or **{max(0, next_don - don_score)}** donation points needed to reach **{next_name}**!"
+            f"{target.mention} — current level: ⭐ **{current_role}**\n"
+            f"💬 Lifetime message points: **{msg_score}** | 🎁 Lifetime donation points: **{don_score}**\n"
+            f"📈 **{msg_needed}** message points or **{don_needed}** donation points needed to reach **{next_role_name}**!"
         )
 
 
@@ -443,7 +568,6 @@ async def show_leaderboard(ctx, leaderboard_type: str = "combined"):
         medal = medals.get(rank, f"`#{rank}`")
         msg_score = data.get("message_score", 0)
         don_score = data.get("donation_score", 0)
-        total = msg_score + don_score
         lines.append(f"{medal} **{name}** — 💬 {msg_score} | 🎁 ${don_score}")
 
     await ctx.send("\n".join(lines))
