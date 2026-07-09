@@ -101,27 +101,28 @@ def get_message_points(content: str) -> int:
     length = len(content)
     if length < MIN_MESSAGE_LENGTH:
         return 0
-    if length > A_MESSAGE_LENGTH:
-        return 3
-    if length > B_MESSAGE_LENGTH:
-        return 5
-    if length > C_MESSAGE_LENGTH:
-        return 10
-    if length > D_MESSAGE_LENGTH:
-        return 16
-    if length > E_MESSAGE_LENGTH:
-        return 24
-    if length > F_MESSAGE_LENGTH:
-        return 38
-    if length > G_MESSAGE_LENGTH:
-        return 46
-    if length > H_MESSAGE_LENGTH:
-        return 56
-    if length > I_MESSAGE_LENGTH:
-        return 69
-    if length > J_MESSAGE_LENGTH:
+    elif length > J_MESSAGE_LENGTH:
         return 80
-    return 2
+    elif length > I_MESSAGE_LENGTH:
+        return 69
+    elif length > H_MESSAGE_LENGTH:
+        return 56
+    elif length > G_MESSAGE_LENGTH:
+        return 46
+    elif length > F_MESSAGE_LENGTH:
+        return 38
+    elif length > E_MESSAGE_LENGTH:
+        return 24
+    elif length > D_MESSAGE_LENGTH:
+        return 16
+    elif length > C_MESSAGE_LENGTH:
+        return 10
+    elif length > B_MESSAGE_LENGTH:
+        return 5
+    elif length > A_MESSAGE_LENGTH:
+        return 3
+    else:
+        return 2
 
 
 # -----------------------------
