@@ -364,6 +364,8 @@ async def on_message(message):
     content_stripped = message.content.strip()
     on_cooldown = (now - data.get("last_message_time", 0)) < MESSAGE_COOLDOWN_SECONDS
     points = get_message_points(content_stripped)
+    if message.author.bot:
+        points = 0
 
     if not on_cooldown and points > 0:
         data["message_score"] += points          # lifetime total
