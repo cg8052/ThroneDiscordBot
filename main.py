@@ -1,10 +1,12 @@
 import discord
 from discord.ext import commands
+from discord import app_commands
 import logging
 from dotenv import load_dotenv
 import os
 import json
 import time
+from typing import Optional, Literal
 
 load_dotenv()
 token = os.getenv('RAILWAY_TOKEN')
@@ -14,14 +16,14 @@ intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
 
-bot = commands.Bot(command_prefix='!', intents=intents)
+bot = commands.Bot(command_prefix='!', intents=intents)  # prefix kept only so process_commands still works if needed
 
 secret_role = "Gamer"
 
 # Leaderboard structure:
 # {
 #   "user_id_string": {
-#       "message_score": int,        # LIFETIME message points (never reset) - used for !get_score / !show_leaderboard
+#       "message_score": int,        # LIFETIME message points (never reset) - used for /get_score / /show_leaderboard
 #       "donation_score": int,       # LIFETIME donation points (never reset)
 #       "rank_msg_progress": int,    # message points accumulated toward the NEXT rank (resets/carries over on rank-up)
 #       "rank_don_progress": int,    # donation points accumulated toward the NEXT rank (resets/carries over on rank-up)
@@ -221,7 +223,7 @@ def check_rank_up(user_id):
     NEXT rank only. On a rank-up, the threshold amount is SUBTRACTED (not zeroed)
     from whichever counter(s) met it, so overflow points carry forward into
     progress toward the following rank. Runs in a loop so a big one-time
-    donation (or admin !add_score) can jump someone multiple ranks at once.
+    donation (or admin /add_score) can jump someone multiple ranks at once.
 
     Returns a list of role names newly achieved, in order.
     """
@@ -304,28 +306,6 @@ async def update_roles(member, guild):
                 await member.remove_roles(role)
 
 
-@bot.command()
-@commands.has_any_role("Useless Mods", "Your Goddess", "Systems Operator")
-async def reset(ctx, member: discord.Member):
-    """Wipe a user's scores/progress back to 0 and strip all rank roles. Usage: !reset @user"""
-    user_id = str(member.id)
-    ensure_member(member)
-
-    leaderboard[user_id]["message_score"] = 0
-    leaderboard[user_id]["donation_score"] = 0
-    leaderboard[user_id]["rank_msg_progress"] = 0
-    leaderboard[user_id]["rank_don_progress"] = 0
-    leaderboard[user_id]["rank_index"] = 0
-    leaderboard[user_id]["last_message_time"] = 0
-
-    save_leaderboard(ctx.guild.id)
-    # current_role_name will now be None, so this strips every rank role from the member
-    await update_roles(member, ctx.guild)
-
-    bot_channel = discord.utils.get(ctx.guild.text_channels, name="bot-logs")
-    if bot_channel:
-        await bot_channel.send(f"🔄 Reset {member.mention}'s scores and ranks to 0.")
-        
 # -----------------------------
 # Bot Events
 # -----------------------------
@@ -342,6 +322,13 @@ async def on_ready():
 
     print("Leaderboard initialized with all members.")
 
+    # Sync slash commands to Discord
+    try:
+        synced = await bot.tree.sync()
+        print(f"Synced {len(synced)} slash command(s).")
+    except Exception as e:
+        print(f"Failed to sync slash commands: {e}")
+
 
 @bot.event
 async def on_member_join(member):
@@ -353,7 +340,6 @@ async def on_member_join(member):
 @bot.event
 async def on_message(message):
     if message.author == bot.user or message.guild is None:
-        await bot.process_commands(message)
         return
 
     ensure_member(message.author)
@@ -392,7 +378,6 @@ async def on_message(message):
         if amount is None:
             if bot_channel:
                 await bot_channel.send("⚠️ Could not match a reward in this message.")
-            await bot.process_commands(message)
             return
 
         # Extract target user
@@ -412,7 +397,6 @@ async def on_message(message):
         if target is None:
             if bot_channel:
                 await bot_channel.send("⚠️ Could not find the target user.")
-            await bot.process_commands(message)
             return
 
         # Update donation score
@@ -431,20 +415,56 @@ async def on_message(message):
                 f"{target.mention} gifted **{matched_reward}** — +**{amount}** donation points added! 🎉"
             )
 
-    await bot.process_commands(message)
-
 
 # -----------------------------
-# Commands
+# Slash Commands
 # -----------------------------
-@bot.command()
-@commands.has_any_role("Useless Mods", "Your Goddess", "Systems Operator")
-async def add_score(ctx, member: discord.Member, amount: int, score_type: str = "donation"):
-    """Add points to a user's score. Usage: !add_score @user <amount> [message|donation]"""
+ADMIN_ROLES = ("Useless Mods", "Your Goddess", "Systems Operator")
+
+
+@bot.tree.command(name="reset", description="Wipe a user's scores/progress back to 0 and strip all rank roles")
+@app_commands.describe(member="The member to reset")
+@app_commands.checks.has_any_role(*ADMIN_ROLES)
+async def reset(interaction: discord.Interaction, member: discord.Member):
     user_id = str(member.id)
     ensure_member(member)
 
-    score_type = score_type.lower()
+    leaderboard[user_id]["message_score"] = 0
+    leaderboard[user_id]["donation_score"] = 0
+    leaderboard[user_id]["rank_msg_progress"] = 0
+    leaderboard[user_id]["rank_don_progress"] = 0
+    leaderboard[user_id]["rank_index"] = 0
+    leaderboard[user_id]["last_message_time"] = 0
+
+    save_leaderboard(interaction.guild.id)
+    # current_role_name will now be None, so this strips every rank role from the member
+    await update_roles(member, interaction.guild)
+
+    bot_channel = discord.utils.get(interaction.guild.text_channels, name="bot-logs")
+    if bot_channel:
+        await bot_channel.send(f"🔄 Reset {member.mention}'s scores and ranks to 0.")
+
+    await interaction.response.send_message(
+        f"🔄 Reset {member.mention}'s scores and ranks to 0.", ephemeral=True
+    )
+
+
+@bot.tree.command(name="add_score", description="Add points to a user's score")
+@app_commands.describe(
+    member="The member to add points to",
+    amount="Number of points to add",
+    score_type="Whether to add message or donation points"
+)
+@app_commands.checks.has_any_role(*ADMIN_ROLES)
+async def add_score(
+    interaction: discord.Interaction,
+    member: discord.Member,
+    amount: int,
+    score_type: Literal["message", "donation"] = "donation",
+):
+    user_id = str(member.id)
+    ensure_member(member)
+
     if score_type == "message":
         leaderboard[user_id]["message_score"] += amount
         leaderboard[user_id]["rank_msg_progress"] += amount
@@ -455,23 +475,36 @@ async def add_score(ctx, member: discord.Member, amount: int, score_type: str = 
         label = "donation"
 
     check_rank_up(user_id)
-    save_leaderboard(ctx.guild.id)
-    await update_roles(member, ctx.guild)
-    bot_channel = discord.utils.get(ctx.guild.text_channels, name="bot-logs")
-    await bot_channel.send(
+    save_leaderboard(interaction.guild.id)
+    await update_roles(member, interaction.guild)
+
+    msg = (
         f"Added **{amount}** {label} points to {member.mention}. "
         f"(Messages: **{leaderboard[user_id]['message_score']}** | Donations: **{leaderboard[user_id]['donation_score']}**)"
     )
+    bot_channel = discord.utils.get(interaction.guild.text_channels, name="bot-logs")
+    if bot_channel:
+        await bot_channel.send(msg)
+
+    await interaction.response.send_message(msg, ephemeral=True)
 
 
-@bot.command()
-@commands.has_any_role("Useless Mods", "Your Goddess", "Systems Operator")
-async def set_score(ctx, member: discord.Member, amount: int, score_type: str = "donation"):
-    """Set a user's score. Usage: !set_score @user <amount> [message|donation]"""
+@bot.tree.command(name="set_score", description="Set a user's score to an exact value")
+@app_commands.describe(
+    member="The member whose score to set",
+    amount="New score value",
+    score_type="Whether to set message or donation points"
+)
+@app_commands.checks.has_any_role(*ADMIN_ROLES)
+async def set_score(
+    interaction: discord.Interaction,
+    member: discord.Member,
+    amount: int,
+    score_type: Literal["message", "donation"] = "donation",
+):
     user_id = str(member.id)
     ensure_member(member)
 
-    score_type = score_type.lower()
     if score_type == "message":
         leaderboard[user_id]["message_score"] = amount
         leaderboard[user_id]["rank_msg_progress"] = amount
@@ -482,23 +515,36 @@ async def set_score(ctx, member: discord.Member, amount: int, score_type: str = 
         label = "donation"
 
     check_rank_up(user_id)
-    save_leaderboard(ctx.guild.id)
-    await update_roles(member, ctx.guild)
-    bot_channel = discord.utils.get(ctx.guild.text_channels, name="bot-logs")
-    await bot_channel.send(
+    save_leaderboard(interaction.guild.id)
+    await update_roles(member, interaction.guild)
+
+    msg = (
         f"Set {member.mention}'s {label} score to **{amount}**. "
         f"(Messages: **{leaderboard[user_id]['message_score']}** | Donations: **{leaderboard[user_id]['donation_score']}**)"
     )
+    bot_channel = discord.utils.get(interaction.guild.text_channels, name="bot-logs")
+    if bot_channel:
+        await bot_channel.send(msg)
+
+    await interaction.response.send_message(msg, ephemeral=True)
 
 
-@bot.command()
-@commands.has_any_role("Useless Mods", "Your Goddess", "Systems Operator")
-async def remove_score(ctx, member: discord.Member, amount: int, score_type: str = "donation"):
-    """Remove points from a user's score. Usage: !remove_score @user <amount> [message|donation]"""
+@bot.tree.command(name="remove_score", description="Remove points from a user's score")
+@app_commands.describe(
+    member="The member to remove points from",
+    amount="Number of points to remove",
+    score_type="Whether to remove message or donation points"
+)
+@app_commands.checks.has_any_role(*ADMIN_ROLES)
+async def remove_score(
+    interaction: discord.Interaction,
+    member: discord.Member,
+    amount: int,
+    score_type: Literal["message", "donation"] = "donation",
+):
     user_id = str(member.id)
     ensure_member(member)
 
-    score_type = score_type.lower()
     if score_type == "message":
         leaderboard[user_id]["message_score"] = max(0, leaderboard[user_id]["message_score"] - amount)
         leaderboard[user_id]["rank_msg_progress"] = max(0, leaderboard[user_id]["rank_msg_progress"] - amount)
@@ -508,48 +554,44 @@ async def remove_score(ctx, member: discord.Member, amount: int, score_type: str
         leaderboard[user_id]["rank_don_progress"] = max(0, leaderboard[user_id]["rank_don_progress"] - amount)
         label = "donation"
 
-    save_leaderboard(ctx.guild.id)
-    bot_channel = discord.utils.get(ctx.guild.text_channels, name="bot-logs")
-    await bot_channel.send(
+    save_leaderboard(interaction.guild.id)
+
+    msg = (
         f"Removed **{amount}** {label} points from {member.mention}. "
         f"(Messages: **{leaderboard[user_id]['message_score']}** | Donations: **{leaderboard[user_id]['donation_score']}**)"
     )
+    bot_channel = discord.utils.get(interaction.guild.text_channels, name="bot-logs")
+    if bot_channel:
+        await bot_channel.send(msg)
+
+    await interaction.response.send_message(msg, ephemeral=True)
 
 
-@add_score.error
-@set_score.error
-@remove_score.error
-async def admin_command_error(ctx, error):
-    if isinstance(error, commands.MissingPermissions):
-        await ctx.send("❌ You need administrator permissions to use this command.")
-
-
-@bot.command()
-async def get_score(ctx, member: discord.Member = None):
-    """Returns the (lifetime) score of a user. Usage: !get_score [@user]"""
-    target = member or ctx.author
+@bot.tree.command(name="get_score", description="Get a user's lifetime message and donation points")
+@app_commands.describe(member="The member to check (defaults to you)")
+async def get_score(interaction: discord.Interaction, member: Optional[discord.Member] = None):
+    target = member or interaction.user
     user_id = str(target.id)
 
     if user_id not in leaderboard:
-        bot_channel = discord.utils.get(ctx.guild.text_channels, name="bot-logs")
-        await bot_channel.send(f"{target.mention} has no score yet.")
+        await interaction.response.send_message(f"{target.mention} has no score yet.")
         return
 
     msg_score = leaderboard[user_id].get("message_score", 0)
     don_score = leaderboard[user_id].get("donation_score", 0)
-    await ctx.send(
+    await interaction.response.send_message(
         f"{target.mention} — 💬 **{msg_score}** message points | 🎁 **{don_score}** donation points"
     )
 
 
-@bot.command()
-async def get_level(ctx, member: discord.Member = None):
-    """Returns the current level of a user and progress to the next rank. Usage: !get_level [@user]"""
-    target = member or ctx.author
+@bot.tree.command(name="get_level", description="Get a user's current rank and progress to the next rank")
+@app_commands.describe(member="The member to check (defaults to you)")
+async def get_level(interaction: discord.Interaction, member: Optional[discord.Member] = None):
+    target = member or interaction.user
     user_id = str(target.id)
 
     if user_id not in leaderboard:
-        await ctx.send(f"{target.mention} has no score yet.")
+        await interaction.response.send_message(f"{target.mention} has no score yet.")
         return
 
     data = leaderboard[user_id]
@@ -562,7 +604,7 @@ async def get_level(ctx, member: discord.Member = None):
     current_role = SORTED_ROLE_NAMES[rank_index - 1] if rank_index > 0 else None
 
     if rank_index >= len(SORTED_ROLE_NAMES):
-        await ctx.send(
+        await interaction.response.send_message(
             f"{target.mention} is at the max level: 🏆 **{current_role}**!\n"
             f"💬 Lifetime message points: **{msg_score}** | 🎁 Lifetime donation points: **{don_score}**"
         )
@@ -574,28 +616,29 @@ async def get_level(ctx, member: discord.Member = None):
     don_needed = max(0, next_don_threshold - don_progress)
 
     if current_role is None:
-        await ctx.send(
+        await interaction.response.send_message(
             f"{target.mention} is not yet ranked.\n"
             f"💬 **{msg_needed}** message points or 🎁 **{don_needed}** donation points needed to reach **{next_role_name}**!"
         )
     else:
-        await ctx.send(
+        await interaction.response.send_message(
             f"{target.mention} — current level: ⭐ **{current_role}**\n"
             f"💬 Lifetime message points: **{msg_score}** | 🎁 Lifetime donation points: **{don_score}**\n"
             f"📈 **{msg_needed}** message points or **{don_needed}** donation points needed to reach **{next_role_name}**!"
         )
 
 
-@bot.command()
-async def show_leaderboard(ctx, leaderboard_type: str = "combined"):
-    """Displays the top 10 users on the leaderboard. Usage: !show_leaderboard [message|donation|combined]"""
-    load_leaderboard(ctx.guild.id)
+@bot.tree.command(name="show_leaderboard", description="Display the top 10 users on the leaderboard")
+@app_commands.describe(leaderboard_type="Which leaderboard to show")
+async def show_leaderboard(
+    interaction: discord.Interaction,
+    leaderboard_type: Literal["message", "donation", "combined"] = "combined",
+):
+    load_leaderboard(interaction.guild.id)
 
     if not leaderboard:
-        await ctx.send("The leaderboard is empty!")
+        await interaction.response.send_message("The leaderboard is empty!")
         return
-
-    leaderboard_type = leaderboard_type.lower()
 
     if leaderboard_type == "message":
         sorted_lb = sorted(leaderboard.items(), key=lambda x: x[1].get("message_score", 0), reverse=True)
@@ -606,7 +649,7 @@ async def show_leaderboard(ctx, leaderboard_type: str = "combined"):
     else:
         sorted_lb = sorted(
             leaderboard.items(),
-            key=lambda x: x[1].get("message_score", 0) + 10*x[1].get("donation_score", 0),
+            key=lambda x: x[1].get("message_score", 0) + 10 * x[1].get("donation_score", 0),
             reverse=True
         )
         title = "**🏆 Leaderboard 🏆**\n"
@@ -615,14 +658,36 @@ async def show_leaderboard(ctx, leaderboard_type: str = "combined"):
     lines = [title]
 
     for rank, (user_id, data) in enumerate(sorted_lb[:10], start=1):
-        member = ctx.guild.get_member(int(user_id))
+        member = interaction.guild.get_member(int(user_id))
         name = member.display_name if member else f"Unknown User ({user_id})"
         medal = medals.get(rank, f"`#{rank}`")
         msg_score = data.get("message_score", 0)
         don_score = data.get("donation_score", 0)
         lines.append(f"{medal} **{name}** — 💬 {msg_score} | 🎁 ${don_score}")
 
-    await ctx.send("\n".join(lines))
+    await interaction.response.send_message("\n".join(lines))
+
+
+# Global error handler for missing roles on slash commands
+@bot.tree.error
+async def on_app_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+    if isinstance(error, app_commands.MissingAnyRole):
+        await interaction.response.send_message(
+            "❌ You need one of the admin roles to use this command.",
+            ephemeral=True,
+        )
+    elif isinstance(error, app_commands.CheckFailure):
+        await interaction.response.send_message(
+            "❌ You don't have permission to use this command.",
+            ephemeral=True,
+        )
+    else:
+        print(f"Slash command error: {error}")
+        if not interaction.response.is_done():
+            await interaction.response.send_message(
+                "❌ Something went wrong running that command.",
+                ephemeral=True,
+            )
 
 
 bot.run(token, log_handler=handler, log_level=logging.DEBUG)
