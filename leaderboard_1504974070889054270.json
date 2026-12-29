@@ -1,19 +1,19 @@
 {
     "1504257699268006118": {
-        "message_score": 34933,
+        "message_score": 37566,
         "donation_score": 0,
         "rank_index": 6,
-        "rank_msg_progress": 9183,
+        "rank_msg_progress": 11816,
         "rank_don_progress": 0,
-        "last_message_time": 1796844941.2174842
+        "last_message_time": 1798566411.1674948
     },
     "636458919744765952": {
-        "message_score": 4433,
+        "message_score": 4516,
         "donation_score": 4163,
         "rank_index": 4,
-        "rank_msg_progress": 4433,
+        "rank_msg_progress": 4516,
         "rank_don_progress": 2263,
-        "last_message_time": 1796845602.5016873
+        "last_message_time": 1798275523.2988396
     },
     "875811233616519219": {
         "message_score": 0,
@@ -68,12 +68,12 @@
         "last_message_time": 0
     },
     "1458285411402125520": {
-        "message_score": 567,
+        "message_score": 573,
         "donation_score": 20,
         "rank_index": 2,
-        "rank_msg_progress": 67,
+        "rank_msg_progress": 73,
         "rank_don_progress": 20,
-        "last_message_time": 1796720621.370976
+        "last_message_time": 1797741260.517397
     },
     "1443384459356410089": {
         "message_score": 19,
@@ -129,10 +129,10 @@
     },
     "1330629281872740599": {
         "message_score": 4578,
-        "donation_score": 70,
+        "donation_score": 0,
         "rank_index": 4,
         "rank_msg_progress": 1328,
-        "rank_don_progress": 70,
+        "rank_don_progress": 0,
         "last_message_time": 1795864132.426515
     },
     "1273926772391411792": {
@@ -212,12 +212,12 @@
         "last_message_time": 0
     },
     "713768749198606336": {
-        "message_score": 4954,
+        "message_score": 5583,
         "donation_score": 0,
         "rank_index": 4,
-        "rank_msg_progress": 1704,
+        "rank_msg_progress": 2333,
         "rank_don_progress": 0,
-        "last_message_time": 1796840075.4949007
+        "last_message_time": 1798552446.9518027
     },
     "696334061496434708": {
         "message_score": 79,
@@ -236,20 +236,20 @@
         "last_message_time": 1788745241.2195346
     },
     "377855820290850816": {
-        "message_score": 15894,
+        "message_score": 17252,
         "donation_score": 0,
         "rank_index": 5,
-        "rank_msg_progress": 8394,
+        "rank_msg_progress": 9752,
         "rank_don_progress": 0,
-        "last_message_time": 1796845524.702526
+        "last_message_time": 1798573410.4701061
     },
     "343847133860069376": {
-        "message_score": 366,
+        "message_score": 368,
         "donation_score": 190,
         "rank_index": 2,
-        "rank_msg_progress": 366,
+        "rank_msg_progress": 368,
         "rank_don_progress": 90,
-        "last_message_time": 1796387981.7699585
+        "last_message_time": 1798021896.8742745
     },
     "328415448146116608": {
         "message_score": 602,
@@ -260,12 +260,12 @@
         "last_message_time": 1787847114.2482588
     },
     "273833330242224129": {
-        "message_score": 6031,
-        "donation_score": 0,
+        "message_score": 7660,
+        "donation_score": 70,
         "rank_index": 4,
-        "rank_msg_progress": 2781,
-        "rank_don_progress": 0,
-        "last_message_time": 1796837693.0268712
+        "rank_msg_progress": 4410,
+        "rank_don_progress": 70,
+        "last_message_time": 1798565980.0744376
     },
     "131974969503645696": {
         "message_score": 0,
@@ -300,12 +300,12 @@
         "last_message_time": 0
     },
     "155511805337272320": {
-        "message_score": 7971,
-        "donation_score": 2603,
+        "message_score": 8364,
+        "donation_score": 3223,
         "rank_index": 5,
-        "rank_msg_progress": 471,
-        "rank_don_progress": 2603,
-        "last_message_time": 1796815148.1015596
+        "rank_msg_progress": 864,
+        "rank_don_progress": 3223,
+        "last_message_time": 1798556195.0746431
     },
     "1535394715120304192": {
         "message_score": 0,
@@ -348,12 +348,12 @@
         "last_message_time": 0
     },
     "1516957524216250530": {
-        "message_score": 288,
+        "message_score": 290,
         "donation_score": 30,
-        "rank_msg_progress": 288,
+        "rank_msg_progress": 290,
         "rank_don_progress": 0,
         "rank_index": 2,
-        "last_message_time": 1794646568.7850208
+        "last_message_time": 1797599607.3501685
     },
     "1506407985411395780": {
         "message_score": 0,
@@ -404,12 +404,12 @@
         "last_message_time": 0
     },
     "1067589197017387198": {
-        "message_score": 172,
+        "message_score": 185,
         "donation_score": 20,
-        "rank_msg_progress": 172,
+        "rank_msg_progress": 185,
         "rank_don_progress": 10,
         "rank_index": 1,
-        "last_message_time": 1795829487.4862878
+        "last_message_time": 1797727172.67782
     },
     "1029145605592858706": {
         "message_score": 0,
@@ -500,12 +500,12 @@
         "last_message_time": 1791741986.8943315
     },
     "249844551181664261": {
-        "message_score": 3370,
-        "donation_score": 2168,
-        "rank_msg_progress": 2020,
-        "rank_don_progress": 668,
+        "message_score": 3843,
+        "donation_score": 3168,
+        "rank_msg_progress": 2493,
+        "rank_don_progress": 1668,
         "rank_index": 4,
-        "last_message_time": 1796768985.4143746
+        "last_message_time": 1798571971.0178978
     },
     "244640857393725442": {
         "message_score": 0,
@@ -596,12 +596,12 @@
         "last_message_time": 1789808968.769033
     },
     "756120430149894154": {
-        "message_score": 3123,
-        "donation_score": 80,
-        "rank_msg_progress": 1773,
-        "rank_don_progress": 80,
-        "rank_index": 3,
-        "last_message_time": 1796825393.1672475
+        "message_score": 4632,
+        "donation_score": 110,
+        "rank_msg_progress": 1282,
+        "rank_don_progress": 110,
+        "rank_index": 4,
+        "last_message_time": 1798394578.0920267
     },
     "1335923201972240395": {
         "message_score": 0,
@@ -652,12 +652,12 @@
         "last_message_time": 1787843435.7842433
     },
     "164026472955248640": {
-        "message_score": 516,
+        "message_score": 518,
         "donation_score": 0,
-        "rank_msg_progress": 416,
+        "rank_msg_progress": 418,
         "rank_don_progress": 0,
         "rank_index": 1,
-        "last_message_time": 1795315129.218194
+        "last_message_time": 1798062019.3165853
     },
     "541134765655588891": {
         "message_score": 2,
@@ -732,12 +732,12 @@
         "last_message_time": 0
     },
     "1079904012410822696": {
-        "message_score": 434,
+        "message_score": 578,
         "donation_score": 30,
-        "rank_msg_progress": 334,
+        "rank_msg_progress": 478,
         "rank_don_progress": 30,
         "rank_index": 1,
-        "last_message_time": 1796839272.4247863
+        "last_message_time": 1797530287.221869
     },
     "1530705641759576277": {
         "message_score": 2,
@@ -804,12 +804,12 @@
         "last_message_time": 0
     },
     "257297119784730625": {
-        "message_score": 4041,
-        "donation_score": 340,
-        "rank_msg_progress": 791,
-        "rank_don_progress": 330,
+        "message_score": 4668,
+        "donation_score": 710,
+        "rank_msg_progress": 1418,
+        "rank_don_progress": 700,
         "rank_index": 4,
-        "last_message_time": 1796842784.6515658
+        "last_message_time": 1798563565.6492298
     },
     "1161322885701439619": {
         "message_score": 10,
@@ -997,10 +997,10 @@
     },
     "1267598337968701553": {
         "message_score": 0,
-        "donation_score": 625,
+        "donation_score": 5235,
         "rank_msg_progress": 0,
-        "rank_don_progress": 125,
-        "rank_index": 3,
+        "rank_don_progress": 235,
+        "rank_index": 5,
         "last_message_time": 0
     },
     "1553692644775956490": {
@@ -1028,12 +1028,12 @@
         "last_message_time": 1793406589.4948475
     },
     "1388665704374472917": {
-        "message_score": 1150,
-        "donation_score": 230,
-        "rank_msg_progress": 300,
-        "rank_don_progress": 140,
+        "message_score": 1388,
+        "donation_score": 290,
+        "rank_msg_progress": 538,
+        "rank_don_progress": 200,
         "rank_index": 3,
-        "last_message_time": 1796681286.1280892
+        "last_message_time": 1798560579.8445446
     },
     "695687558918832178": {
         "message_score": 4,
@@ -1108,20 +1108,20 @@
         "last_message_time": 1796027562.810031
     },
     "341742875887009795": {
-        "message_score": 1101,
+        "message_score": 1261,
         "donation_score": 0,
-        "rank_msg_progress": 501,
+        "rank_msg_progress": 661,
         "rank_don_progress": 0,
         "rank_index": 2,
-        "last_message_time": 1796821305.9427156
+        "last_message_time": 1798523883.8217156
     },
     "1456435226975801449": {
-        "message_score": 6963,
-        "donation_score": 100,
-        "rank_msg_progress": 3613,
-        "rank_don_progress": 100,
+        "message_score": 8351,
+        "donation_score": 130,
+        "rank_msg_progress": 5001,
+        "rank_don_progress": 130,
         "rank_index": 4,
-        "last_message_time": 1796837747.5308025
+        "last_message_time": 1798566734.4653428
     },
     "1143551628226613370": {
         "message_score": 0,
@@ -1132,12 +1132,12 @@
         "last_message_time": 0
     },
     "1478051282085351445": {
-        "message_score": 4450,
-        "donation_score": 200,
-        "rank_msg_progress": 1200,
-        "rank_don_progress": 190,
+        "message_score": 5277,
+        "donation_score": 260,
+        "rank_msg_progress": 2027,
+        "rank_don_progress": 250,
         "rank_index": 4,
-        "last_message_time": 1796838091.5102987
+        "last_message_time": 1798472474.358711
     },
     "1539263462474121228": {
         "message_score": 4,
@@ -1181,9 +1181,9 @@
     },
     "150073647762112514": {
         "message_score": 12,
-        "donation_score": 100,
+        "donation_score": 230,
         "rank_msg_progress": 12,
-        "rank_don_progress": 0,
+        "rank_don_progress": 130,
         "rank_index": 2,
         "last_message_time": 1796496791.2239
     },
@@ -1204,20 +1204,20 @@
         "last_message_time": 1792867096.620489
     },
     "1525270064763244555": {
-        "message_score": 337,
-        "donation_score": 0,
-        "rank_msg_progress": 237,
-        "rank_don_progress": 0,
-        "rank_index": 1,
-        "last_message_time": 1796765665.4178426
+        "message_score": 890,
+        "donation_score": 30,
+        "rank_msg_progress": 290,
+        "rank_don_progress": 30,
+        "rank_index": 2,
+        "last_message_time": 1798570573.1652756
     },
     "1207725422641684570": {
-        "message_score": 5512,
-        "donation_score": 2125,
-        "rank_msg_progress": 2162,
-        "rank_don_progress": 2125,
+        "message_score": 8283,
+        "donation_score": 2825,
+        "rank_msg_progress": 4933,
+        "rank_don_progress": 2825,
         "rank_index": 4,
-        "last_message_time": 1796845488.6622217
+        "last_message_time": 1798571639.956335
     },
     "208216364224217088": {
         "message_score": 2,
@@ -1244,12 +1244,12 @@
         "last_message_time": 0
     },
     "1233586505323253761": {
-        "message_score": 62,
+        "message_score": 80,
         "donation_score": 0,
-        "rank_msg_progress": 62,
+        "rank_msg_progress": 80,
         "rank_don_progress": 0,
         "rank_index": 0,
-        "last_message_time": 1794958518.3157883
+        "last_message_time": 1797476654.161849
     },
     "566062922824941603": {
         "message_score": 105,
@@ -1292,12 +1292,12 @@
         "last_message_time": 1794601106.866983
     },
     "1346460114478956644": {
-        "message_score": 176,
+        "message_score": 208,
         "donation_score": 0,
-        "rank_msg_progress": 76,
+        "rank_msg_progress": 108,
         "rank_don_progress": 0,
         "rank_index": 1,
-        "last_message_time": 1796386278.256739
+        "last_message_time": 1798527713.9771242
     },
     "1445147184743055463": {
         "message_score": 4,
@@ -1340,12 +1340,12 @@
         "last_message_time": 1794265283.1375785
     },
     "279424006904610816": {
-        "message_score": 634,
+        "message_score": 668,
         "donation_score": 50,
-        "rank_msg_progress": 134,
+        "rank_msg_progress": 168,
         "rank_don_progress": 40,
         "rank_index": 2,
-        "last_message_time": 1796131177.1098793
+        "last_message_time": 1798197970.22494
     },
     "1308212155891323004": {
         "message_score": 303,
@@ -1388,35 +1388,35 @@
         "last_message_time": 1795356877.0520604
     },
     "599789118972493825": {
-        "message_score": 176,
-        "donation_score": 200,
-        "rank_msg_progress": 76,
-        "rank_don_progress": 110,
-        "rank_index": 2,
-        "last_message_time": 1796838299.629958
+        "message_score": 1585,
+        "donation_score": 260,
+        "rank_msg_progress": 735,
+        "rank_don_progress": 170,
+        "rank_index": 3,
+        "last_message_time": 1798570535.7586086
     },
     "1402561201954754576": {
-        "message_score": 921,
+        "message_score": 1012,
         "donation_score": 330,
-        "rank_msg_progress": 171,
+        "rank_msg_progress": 262,
         "rank_don_progress": 230,
         "rank_index": 3,
-        "last_message_time": 1796838287.210857
+        "last_message_time": 1798544389.6224246
     },
     "192614041707872256": {
-        "message_score": 496,
+        "message_score": 677,
         "donation_score": 10,
-        "rank_msg_progress": 396,
+        "rank_msg_progress": 77,
         "rank_don_progress": 10,
-        "rank_index": 1,
-        "last_message_time": 1796839283.2589424
+        "rank_index": 2,
+        "last_message_time": 1798565414.702437
     },
     "1190837043471859754": {
         "message_score": 87,
-        "donation_score": 0,
+        "donation_score": 175,
         "rank_msg_progress": 87,
-        "rank_don_progress": 0,
-        "rank_index": 0,
+        "rank_don_progress": 75,
+        "rank_index": 2,
         "last_message_time": 1795901665.2960768
     },
     "771103280708845588": {
@@ -1444,20 +1444,20 @@
         "last_message_time": 0
     },
     "1118966869655834726": {
-        "message_score": 1628,
-        "donation_score": 160,
-        "rank_msg_progress": 378,
-        "rank_don_progress": 150,
-        "rank_index": 3,
-        "last_message_time": 1796840037.6296706
+        "message_score": 3488,
+        "donation_score": 170,
+        "rank_msg_progress": 238,
+        "rank_don_progress": 160,
+        "rank_index": 4,
+        "last_message_time": 1798558248.7993948
     },
     "1529629364164235377": {
-        "message_score": 163,
+        "message_score": 423,
         "donation_score": 0,
-        "rank_msg_progress": 63,
+        "rank_msg_progress": 323,
         "rank_don_progress": 0,
         "rank_index": 1,
-        "last_message_time": 1796824805.4955451
+        "last_message_time": 1797538739.694671
     },
     "386921970299568138": {
         "message_score": 0,
@@ -1466,5 +1466,37 @@
         "rank_don_progress": 0,
         "rank_index": 0,
         "last_message_time": 0
+    },
+    "1486402081337376879": {
+        "message_score": 0,
+        "donation_score": 0,
+        "rank_msg_progress": 0,
+        "rank_don_progress": 0,
+        "rank_index": 0,
+        "last_message_time": 0
+    },
+    "1454932750397083658": {
+        "message_score": 14,
+        "donation_score": 0,
+        "rank_msg_progress": 14,
+        "rank_don_progress": 0,
+        "rank_index": 0,
+        "last_message_time": 1797878171.6384408
+    },
+    "1574255315535396918": {
+        "message_score": 2,
+        "donation_score": 0,
+        "rank_msg_progress": 2,
+        "rank_don_progress": 0,
+        "rank_index": 0,
+        "last_message_time": 1797916937.8438087
+    },
+    "1529382901655801918": {
+        "message_score": 2,
+        "donation_score": 0,
+        "rank_msg_progress": 2,
+        "rank_don_progress": 0,
+        "rank_index": 0,
+        "last_message_time": 1798197180.7021482
     }
 }

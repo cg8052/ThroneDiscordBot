@@ -630,6 +630,7 @@ async def get_level(interaction: discord.Interaction, member: Optional[discord.M
 
 @bot.tree.command(name="show_leaderboard", description="Display the top 10 users on the leaderboard")
 @app_commands.describe(leaderboard_type="Which leaderboard to show")
+@app_commands.checks.has_any_role(*ADMIN_ROLES)
 async def show_leaderboard(
     interaction: discord.Interaction,
     leaderboard_type: Literal["message", "donation", "combined"] = "combined",
